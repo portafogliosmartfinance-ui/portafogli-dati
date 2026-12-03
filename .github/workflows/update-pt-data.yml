@@ -1,0 +1,40 @@
+name: Aggiorna dati portafogli
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-pt-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Genera i dati aggregati
+        env:
+          PT_MODEL_JSON: ${{ secrets.PT_MODEL_JSON }}
+        run: python scripts/update_pt_data.py
+
+      - name: Commit se i dati sono cambiati
+        run: |
+          if [ -n "$(git status --porcelain data/pt-data.json)" ]; then
+            git config user.name  "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add data/pt-data.json
+            git commit -m "Aggiorna pt-data.json ($(date -u +%Y-%m-%d))"
+            git push
+          else
+            echo "Nessuna variazione nei dati."
+          fi
