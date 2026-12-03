@@ -1,0 +1,4 @@
+# la versione JS è solo per il fallback file:// sul sito, non serve nel repo
+data/pt-data.js
+__pycache__/
+*.pyc
